@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Компактная выгрузка таблицы для перевода агентом (без контекстной колонки).
+r"""Компактная выгрузка таблицы для перевода агентом (без контекстной колонки).
 
 Формат строки slim-файла:  ID|Автор|японский|китайский
-(автор уже с полом из шапки; в тексте | экранированы как \|).
+(автор уже с полом из шапки; в тексте | экранированы как \\|).
 
 Запуск:
     python harness/slim.py "for_translate/файл_вычитка.md"   # -> harness/slim/<имя>.txt
@@ -20,8 +20,12 @@ def main():
     if not path:
         print(__doc__)
         sys.exit(2)
-    if not os.path.isabs(path):
-        path = os.path.join(FOR_TRANSLATE, path)
+    if not os.path.exists(path):
+        alt = os.path.join(FOR_TRANSLATE, os.path.basename(path))
+        if os.path.exists(alt):
+            path = alt
+        else:
+            path = os.path.join(FOR_TRANSLATE, path)
     rows = parse_file(path)
     out_dir = os.path.join(HARNESS, 'slim')
     os.makedirs(out_dir, exist_ok=True)
