@@ -281,6 +281,20 @@ def import_one(ast_path, md_rows, out_path=None, names_map=None,
         raw = f.read()
     text = raw.decode("utf-8")
     new_text = apply_patches(text, patches)
+
+    # инвариант: литералы .ast всегда однострочные, сырые переводы строки
+    # допустимы только как разделители структуры файла; если их число
+    # изменилось — внутрь литерала попал настоящий 0x0A (парсер игры
+    # на этом падает). Нормальный путь: \n таблицы -> lua_escape -> «\n»
+    if new_text.count("\n") != text.count("\n"):
+        log("!! ЖЁСТКАЯ ОШИБКА: число сырых переводов строки в файле "
+            "изменилось (%d -> %d) — перенос попал внутрь литерала. "
+            "Файл НЕ записан."
+            % (text.count("\n"), new_text.count("\n")))
+        return dict(ok=False, replaced=replaced, unchanged=unchanged,
+                    missing=missing, blank=blank, errors=errors_total + 1,
+                    warnings=warn_total, out=None)
+
     with open(out_path, "wb") as f:
         f.write(new_text.encode("utf-8"))
     log("Записан: %s" % out_path)
