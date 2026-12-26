@@ -43,7 +43,7 @@ from wrap import WIDTH, longest_segment
 
 # латиница, допустимая в переводе: имена из персонажи.md + фиксированный набор
 LATIN_EXTRA = {'sideliners', 'love', 'peace', 'close', 'old', 'man', 'small',
-               'world', 'actor', 'meteor', 'policeman', 'detective'}
+               'world', 'actor', 'meteor', 'policeman', 'detective', 'queens', 'gps'}
 KANJI_DIGIT = {'〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5,
                '六': 6, '七': 7, '八': 8, '九': 9}
 KANJI_UNIT = {'十': 10, '百': 100, '千': 1000, '万': 10000}
