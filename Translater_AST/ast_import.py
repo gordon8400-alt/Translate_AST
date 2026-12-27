@@ -49,6 +49,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from astlib import parse_ast, literals_by_path, apply_patches, lua_escape
 from ast_extract import md_escape_cell, md_unescape_cell, get_dialogue_rows
+from ast_fix_newlines import fix_ast_file
 
 ROW_RE = re.compile(r"^\|\s*([KT]\d{3}\.\d+)\s*\|")
 CJK_RE = re.compile(r"[\u2E80-\u2EFF\u3000-\u30FF\u3190-\u319F\u31F0-\u31FF"
@@ -181,6 +182,11 @@ def import_one(ast_path, md_rows, out_path=None, names_map=None,
     """
     rows_ast, _, fname, sha = get_dialogue_rows(ast_path)
     log("Файл: %s (sha256 %s…), реплик: %d" % (fname, sha[:16], len(rows_ast)))
+    # автосанация: если в литералах файла остались «сырые» 0x0A от старых
+    # импортов, чиним их до разбора — иначе патчи уменьшат счётчик сырых
+    # переводов строки и инвариант ниже отвергнет запись
+    fix_ast_file(ast_path, in_place=not check_only, log=log)
+    rows_ast, _, fname, sha = get_dialogue_rows(ast_path)
     log("В таблице вычитки строк: %d" % len(md_rows))
 
     errors_total, warn_total = 0, 0
