@@ -51,6 +51,14 @@ def load_translations(src):
 
 def esc(text, keep_brackets=False):
     text = text.strip()
+    # любая порча экранирования в словаре -> литеральный \n (backslash+n):
+    # двойной sed мог оставить "два backslash + n" или "backslash + перенос"
+    text = text.replace('\\\\n', '\\n').replace('\\\n', '\n')
+    # реальный перенос строки в значении словаря -> литеральный \n
+    # (в partN.py \n в обычной строке Python даёт НАСТОЯЩИЙ перенос, а игра
+    #  и таблица ждут два символа backslash+n; без нормализации ячейка
+    #  ломает строку таблицы и все последующие строки «смещаются»)
+    text = text.replace('\r\n', '\n').replace('\r', '\n').replace('\n', '\\n')
     if not keep_brackets:
         text = text.replace('「', '').replace('」', '').replace('『', '').replace('』', '')
     text = text.replace('|', '\\|')
