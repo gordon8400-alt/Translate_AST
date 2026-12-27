@@ -39,10 +39,11 @@ from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (CJK_RE, FOR_TRANSLATE, ROOT, all_md, load_names, nfkc,
                     parse_file, split_row)
+from wrap import WIDTH, longest_segment
 
 # латиница, допустимая в переводе: имена из персонажи.md + фиксированный набор
 LATIN_EXTRA = {'sideliners', 'love', 'peace', 'close', 'old', 'man', 'small',
-               'world', 'actor', 'meteor', 'policeman', 'detective'}
+               'world', 'actor', 'meteor', 'policeman', 'detective', 'queens', 'gps'}
 KANJI_DIGIT = {'〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5,
                '六': 6, '七': 7, '八': 8, '九': 9}
 KANJI_UNIT = {'十': 10, '百': 100, '千': 1000, '万': 10000}
@@ -135,6 +136,12 @@ def check_row(r):
             out.append(('ОШИБКА', 'кавычки', 'непарные кавычки «»'))
         if re.search(r'\*\*|<br>|`|^#', ru):
             out.append(('ОШИБКА', 'markdown', 'следы Markdown/HTML в тексте'))
+        # длинная строка: игра рвёт посреди слова на ~55-60 знаке
+        longest = longest_segment(ru)
+        if longest > WIDTH:
+            out.append(('ВНИМАНИЕ', 'длинная строка',
+                        f'сегмент {longest} знаков (лимит {WIDTH}) — '
+                        f'игра перенесёт посреди слова'))
         lat = [w for w in re.findall(r'[A-Za-z][A-Za-z\-]{2,}', ru)
                if w.lower() not in latin_ok]
         if lat:

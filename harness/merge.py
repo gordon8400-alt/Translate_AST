@@ -8,6 +8,8 @@
 Правила при вливании:
   * символ | экранируется (\\|)
   * кавычки 「」『』 по умолчанию убираются (стиль проекта; --keep-brackets отменяет)
+  * сегменты длиннее 45 знаков рвутся на строки \\n по границам слов
+    (иначе игра переносит текст посреди слова)
   * непустую ячейку перевода скрипт не трогает без --force
 
 Запуск:
@@ -21,6 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import parse_file, split_row
+from wrap import wrap_ru
 
 
 def load_translations(src):
@@ -50,7 +53,9 @@ def esc(text, keep_brackets=False):
     text = text.strip()
     if not keep_brackets:
         text = text.replace('「', '').replace('」', '').replace('『', '').replace('』', '')
-    return text.replace('|', '\\|')
+    text = text.replace('|', '\\|')
+    # игра рвёт длинные строки посреди слова — бить по границам слов заранее
+    return wrap_ru(text)
 
 
 def merge(trans_src, md_path, out_path=None, force=False, keep_brackets=False):
