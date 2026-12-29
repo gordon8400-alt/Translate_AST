@@ -58,7 +58,9 @@ CJK_RE = re.compile(r"[\u2E80-\u2EFF\u3000-\u30FF\u3190-\u319F\u31F0-\u31FF"
 BRACKETS = [("「", "」"), ("『", "』"), ("《", "》"), ("〈", "〉")]
 
 # игра жёстко рвёт строку посреди слова на ~55-60 знаке, если в тексте
-# нет явных переносов; безопасный лимит на сегмент
+# нет явных переносов; безопасный лимит на сегмент.
+# (по решению редактора от 2026-12-30 лог «длинный сегмент» при импорте
+# убран — длину сегментов контролирует harness/check.py на этапе вычитки)
 MAX_LINE = 50
 
 
@@ -160,11 +162,6 @@ def check_row(rid, new_ru, orig_ru, ja):
     o, n = orig_ru.count("\n"), new_ru.count("\n")
     if n < o:
         warnings.append("переносов \\n стало меньше: было %d, стало %d" % (o, n))
-    # длинные сегменты без переноса: игра разорвёт текст посреди слова
-    longest = max((len(s.strip()) for s in new_ru.split("\n")), default=0)
-    if longest > MAX_LINE:
-        warnings.append("длинный сегмент %d знаков без переноса (лимит %d) — "
-                        "игра перенесёт посреди слова" % (longest, MAX_LINE))
     return errors, warnings
 
 
@@ -190,6 +187,7 @@ def import_one(ast_path, md_rows, out_path=None, names_map=None,
     log("В таблице вычитки строк: %d" % len(md_rows))
 
     errors_total, warn_total = 0, 0
+    nl_total = 0          # переносы \n в импортируемом переводе (для итога)
     patches = []          # (start, end, new_text)
     unchanged = missing = replaced = blank = 0
 
@@ -214,6 +212,8 @@ def import_one(ast_path, md_rows, out_path=None, names_map=None,
             # перевод (частичный перевод не считается ошибкой)
             blank += 1
             continue
+        # счётчик переносов строк в импортируемом переводе (для итога)
+        nl_total += ru_md.count("\n")
         errs, warns = check_row(rid, ru_md, row.get("ru_old") or row["ru"],
                                 row["ja"])
         for e in errs:
@@ -273,13 +273,13 @@ def import_one(ast_path, md_rows, out_path=None, names_map=None,
         log("\nИМПОРТ ПРЕРВАН из-за ошибок. Исправьте таблицу и повторите, "
             "или включите «Записать несмотря на ошибки (--force)». "
             "Файл НЕ записан.")
-        return dict(ok=False, replaced=replaced, unchanged=unchanged,
+        return dict(ok=False, newlines=nl_total, replaced=replaced, unchanged=unchanged,
                     missing=missing, blank=blank, errors=errors_total,
                     warnings=warn_total, out=None)
 
     if check_only:
         log("Режим проверки: проверки завершены, файл не записан.")
-        return dict(ok=ok, replaced=replaced, unchanged=unchanged,
+        return dict(ok=ok, newlines=nl_total, replaced=replaced, unchanged=unchanged,
                     missing=missing, blank=blank, errors=errors_total,
                     warnings=warn_total, out=None)
 
@@ -297,7 +297,7 @@ def import_one(ast_path, md_rows, out_path=None, names_map=None,
             "изменилось (%d -> %d) — перенос попал внутрь литерала. "
             "Файл НЕ записан."
             % (text.count("\n"), new_text.count("\n")))
-        return dict(ok=False, replaced=replaced, unchanged=unchanged,
+        return dict(ok=False, newlines=nl_total, replaced=replaced, unchanged=unchanged,
                     missing=missing, blank=blank, errors=errors_total + 1,
                     warnings=warn_total, out=None)
 
@@ -312,7 +312,7 @@ def import_one(ast_path, md_rows, out_path=None, names_map=None,
         log("!! ВНИМАНИЕ: число строковых литералов изменилось после "
             "импорта (%d -> %d)" % (len(lits0), len(lits2)))
     log("Контрольный парсинг нового файла: OK")
-    return dict(ok=True, replaced=replaced, unchanged=unchanged,
+    return dict(ok=True, newlines=nl_total, replaced=replaced, unchanged=unchanged,
                 missing=missing, blank=blank, errors=errors_total,
                 warnings=warn_total, out=out_path)
 
@@ -342,6 +342,7 @@ def main():
                      names_map=names_map, allow_missing=args.allow_missing,
                      force=args.force, keep_unchanged=args.keep_unchanged,
                      check_only=args.check)
+    print("Переносов строк по всем файлам: %d" % res.get("newlines", 0))
     sys.exit(0 if res["ok"] else 1)
 
 

@@ -153,7 +153,10 @@ def check_row(r):
             out.append(('ВНИМАНИЕ', 'переносы',
                         f'{segs} сегментов \\n при коротком оригинале — '
                         f'проверить, не чужой ли перевод (смещение)'))
-        lat = [w for w in re.findall(r'[A-Za-z][A-Za-z\-]{2,}', ru)
+        # латиницу ищем в тексте с разорванными переносами: «Love\nPeace»
+        # не должно склеиваться в «nPeace» (экранированный \n = 2 знака)
+        ru_scan = ru.replace('\\n', ' ')
+        lat = [w for w in re.findall(r'[A-Za-z][A-Za-z\-]{2,}', ru_scan)
                if w.lower() not in latin_ok]
         if lat:
             out.append(('ВНИМАНИЕ', 'латиница', f'латиница вне белого списка: {", ".join(sorted(set(lat)))}'))
