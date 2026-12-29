@@ -55,6 +55,18 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+# счётчик «слов» для оценки объёма текста: знаки CJK (японские слоги
+# и иероглифы) считаются по одному, слова латиницей/кириллицей/цифры —
+# как последовательности буквенных символов
+WORD_RE = re.compile(r"[0-9A-Za-zЁёА-Яа-я]+|[\u3040-\u30FF\u3400-\u4DBF"
+                     r"\u4E00-\u9FFF\uF900-\uFAFF\uFF66-\uFF9F]")
+
+
+def count_words(text):
+    """Число слов в строке (CJK — по одному на знак, прочее — по токенам)."""
+    return len(WORD_RE.findall(text))
+
+
 # ---------------------------------------------------------------- разбор ast
 
 def get_dialogue_rows(ast_path):
@@ -544,6 +556,7 @@ def extract_files(files, outdir, chunk_size=0, chars_map=None,
                     "попадут в шапки" % len(chars_map))
     all_names = {}
     total_rows = 0
+    total_words = 0
     extracted = skipped = 0
     for path in files:
         base = os.path.splitext(os.path.basename(path))[0]
@@ -595,6 +608,7 @@ def extract_files(files, outdir, chunk_size=0, chars_map=None,
                    ", только заголовок сохранения"
                    if all(r["id"][0] == "T" for r in rows) else ""))
         total_rows += len(rows)
+        total_words += sum(count_words(r["ja"]) for r in rows)
         extracted += 1
 
     chars_path = os.path.join(outdir, "персонажи.md")
@@ -604,6 +618,7 @@ def extract_files(files, outdir, chunk_size=0, chars_map=None,
                                                     os.path.basename(chars_path)))
     log("Итого файлов: извлечено %d, пропущено служебных/битых %d; "
         "всего реплик: %d" % (extracted, skipped, total_rows))
+    log("количество слов всего: %d" % total_words)
     return total_rows, all_names, extracted, skipped
 
 

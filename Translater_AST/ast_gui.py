@@ -325,6 +325,7 @@ class App(tk.Tk):
 
         def job():
             ok = bad = service = 0
+            nl_total = 0   # переносы строк по всем файлам (итоговый лог)
             for ast_path in ast_files:
                 base = os.path.splitext(os.path.basename(ast_path))[0]
                 md_files = sorted(glob.glob(os.path.join(
@@ -376,10 +377,12 @@ class App(tk.Tk):
                     self.logline("ОШИБКА при %s: %r" % (base, e))
                     bad += 1
                     continue
+                nl_total += res.get("newlines", 0)
                 if res["ok"]:
                     ok += 1
                 else:
                     bad += 1
+            self.logline("Переносов строк по всем файлам: %d" % nl_total)
             self._job_done("%s ЗАВЕРШЕНО: успешно %d, с проблемами %d, "
                            "служебных пропущено %d. Результат в: %s"
                            % (mode, ok, bad, service, outdir))
